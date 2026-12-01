@@ -1,7 +1,11 @@
 import {
+	appendMatrixConflict,
+	buildMatrixSubjects,
 	collectMatrixOwed,
+	dropMatrixRow,
 	executeScenarios,
 	renderMatrixFindings,
+	replaceMatrixOutcome,
 	scanMatrix,
 	scanMatrixCases,
 	scanMatrixIdle,
@@ -12,18 +16,14 @@ import {
 } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 import {
-	appendMatrixConflict,
 	appendRawPoolMatrixRow,
-	buildMatrixSubjects,
 	buildPoolScenarios,
 	collectPoolCases,
 	createPoolScenarioContext,
-	dropMatrixRow,
 	POOL_EVENTS_MATRIX,
 	POOL_SPOKEN_RULES,
 	POOL_STATES,
 	readPoolMatrix,
-	replaceMatrixOutcome,
 } from './setupServer.js'
 
 const POOL_MATRIX = readPoolMatrix()
@@ -120,7 +120,7 @@ describe('pool matrix planted negative controls', () => {
 	})
 
 	it('catches a planted outcome conflict through scanMatrix and scanMatrixTransitions', () => {
-		const mutated = appendMatrixConflict(POOL_MATRIX, 'pool-1', 'pool-999', 'to', 'spent')
+		const mutated = appendMatrixConflict(POOL_MATRIX, 'pool-1', 'to', 'spent', 'pool-999')
 		const staticFindings = scanMatrix(mutated)
 		const transitionFindings = scanMatrixTransitions(mutated, {
 			states: [...POOL_STATES],

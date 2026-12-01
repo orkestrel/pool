@@ -1,20 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
-	appendMatrixConflict,
 	appendRawPoolMatrixRow,
-	buildMatrixSubjects,
 	buildPoolScenarios,
 	buildPoolTransitions,
 	collectPoolCases,
 	createPoolScenarioContext,
-	dropMatrixRow,
 	POOL_EVENTS_MATRIX,
 	POOL_OUTCOMES,
 	POOL_SPOKEN_RULES,
 	POOL_STATES,
 	readPoolMatrix,
-	replaceMatrixOutcome,
-	replaceMatrixWhy,
 } from './setupServer.js'
 
 describe('pool matrix catalogs and loaders', () => {
@@ -37,13 +32,11 @@ describe('pool matrix catalogs and loaders', () => {
 		expect(POOL_SPOKEN_RULES).toHaveLength(2)
 	})
 
-	it('builds all 45 transitions, scenarios, subjects, and real-pool cases', async () => {
-		const subjects = buildMatrixSubjects({ from: POOL_STATES, event: POOL_EVENTS_MATRIX })
+	it('builds all 45 transitions, scenarios, and real-pool cases', async () => {
 		const transitions = buildPoolTransitions()
 		const scenarios = buildPoolScenarios()
 		const cases = await collectPoolCases()
 
-		expect(subjects).toHaveLength(45)
 		expect(transitions).toHaveLength(45)
 		expect(scenarios).toHaveLength(45)
 		expect(cases).toHaveLength(45)
@@ -63,23 +56,8 @@ describe('PoolScenarioContext and matrix mutation helpers', () => {
 		expect(context.pool.size).toBe(0)
 	})
 
-	it('drops a row, replaces outcomes and rationale, and appends conflicts or raw rows', () => {
+	it('appends raw pool matrix rows and drops named ids', () => {
 		const matrix = readPoolMatrix()
-
-		const dropped = dropMatrixRow(matrix, 'pool-1')
-		expect(dropped.rows).toHaveLength(matrix.rows.length - 1)
-		expect(dropped.rows.some((row) => row.id === 'pool-1')).toBe(false)
-
-		const retargeted = replaceMatrixOutcome(matrix, 'pool-24', 'to', 'idle')
-		const replacedRow = retargeted.rows.find((row) => row.id === 'pool-24')
-		expect(replacedRow?.outcomes.find((outcome) => outcome.key === 'to')?.value).toBe('idle')
-
-		const reworded = replaceMatrixWhy(matrix, 'pool-1', 'Updated rationale.')
-		expect(reworded.rows.find((row) => row.id === 'pool-1')?.why).toBe('Updated rationale.')
-
-		const conflicted = appendMatrixConflict(matrix, 'pool-1', 'pool-999', 'to', 'spent')
-		expect(conflicted.rows).toHaveLength(matrix.rows.length + 1)
-
 		const appended = appendRawPoolMatrixRow(
 			'| pool-998 | orphan | start | orphan | resolved | Orphaned state row. | holds | |',
 			['pool-1'],
