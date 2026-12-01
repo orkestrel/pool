@@ -367,7 +367,7 @@ describe('Pool floor', () => {
 		}
 	})
 
-	it('does not create for an acquire before start', async () => {
+	it('never creates for an acquire before start', async () => {
 		const fixture = createFloorFixture()
 		const pending = fixture.pool.acquire()
 		void pending.catch(() => {})
@@ -1196,7 +1196,7 @@ describe('Pool floor races', () => {
 		}
 	})
 
-	it('does not reopen failed creates when granting a record older than the last strike', async () => {
+	it('never reopens failed creates when granting a record older than the last strike', async () => {
 		const calls = new HookSequence()
 		const cause = new Error('failing refill')
 		const fixture = createFloorFixture({
@@ -1367,7 +1367,7 @@ describe('Pool floor races', () => {
 		await expect(invalid.pool.destroy()).rejects.toMatchObject({ code: 'cleanup', cause })
 	})
 
-	it('handles a synchronous watch throw as loss and keeps the last cause', async () => {
+	it('treats a synchronous watch throw as loss and keeps the last cause', async () => {
 		const cause = new Error('synchronous watch')
 		const errors = createRecorder<readonly [unknown, string]>()
 		const fixture = createFloorFixture({
@@ -1498,7 +1498,7 @@ describe('Pool validation and errors', () => {
 		}
 	})
 
-	it('synchronously throws for an invalid acquire signal', () => {
+	it('throws synchronously for an invalid acquire signal', () => {
 		const pool = new Pool({ create: () => 0 })
 		const proxied = new Proxy(new AbortController().signal, {
 			get() {
@@ -1682,7 +1682,7 @@ describe('Pool FIFO acquisition', () => {
 		expect(pool.size).toBe(3)
 	})
 
-	it('does not create beyond capacity while records are leased or reserved', async () => {
+	it('never creates beyond capacity while records are leased or reserved', async () => {
 		const created = new HookSequence()
 		const pool = new Pool({ create: () => created.next(), max: 1 })
 		const first = await pool.acquire()
