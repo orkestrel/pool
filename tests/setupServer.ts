@@ -1,4 +1,4 @@
-import type { Matrix, MatrixCase, StateScenario, StateTransition } from '@orkestrel/test'
+import type { Matrix, MatrixCase, StateScenario, StateTransition, TLACase } from '@orkestrel/test'
 import type { PoolInterface, PoolToken } from '@src/core'
 import type { FloorFixture, FloorResource } from './setup.js'
 import { readFileSync } from 'node:fs'
@@ -15,7 +15,8 @@ import { readMatrix } from '@orkestrel/test/server'
 import { createPool, isPoolError, Pool } from '@src/core'
 import { HookCondition } from './setup.js'
 
-const WORKSPACE_ROOT = resolveRoot(import.meta)
+/** Resolves the workspace root URL anchored from `tests/setupServer.ts`. */
+export const WORKSPACE_ROOT: URL = resolveRoot(import.meta)
 const MATRIX_DIRECTORY = new URL('tests/fixtures/matrices/', WORKSPACE_ROOT)
 const MATRIX_FILE = new URL('tests/fixtures/matrices/pool.md', WORKSPACE_ROOT)
 
@@ -450,5 +451,80 @@ export function appendRawPoolMatrixRow(rawLine: string, dropIds: readonly string
 		.filter((line) => !dropIds.some((id) => line.startsWith(`| ${id} `)))
 	return parseMatrix('pool', `${lines.join('\n')}\n${rawLine}\n`)
 }
+
+/** Resolves the directory containing tracked TLA-ts specifications. */
+export const TLA_FIXTURES_DIRECTORY: URL = new URL('tests/fixtures/tla/', WORKSPACE_ROOT)
+
+/** Lists the bounded TLA-ts specifications and planted negative controls for `Pool`. */
+export const TLA_CASES: readonly TLACase[] = Object.freeze([
+	Object.freeze({
+		name: 'fifoValidationTeardown',
+		subjects: Object.freeze(['src/core/Pool.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'fifoOrderPreserved',
+			'noGrantOfLostOrDestroyedRecord',
+			'teardownBarrierOrder',
+			'noDoubleDispose',
+		]),
+		states: 512,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'fifoOrderPreserved',
+				from: "export function commitW1(): void {\n\tif (state.ending || state.w1 !== 'ready') return\n\tif (state.w0 === 'queued' || state.w0 === 'validating' || state.w0 === 'ready') return",
+				to: "export function commitW1(): void {\n\tif (state.ending || state.w1 !== 'ready') return",
+			}),
+			Object.freeze({
+				target: 'noGrantOfLostOrDestroyedRecord',
+				from: "export function commitW0(): void {\n\tif (state.ending || state.w0 !== 'ready') return\n\tif (state.r0 !== 'ready') {\n\t\tstate.w0 = 'queued'\n\t\treturn\n\t}\n\tstate.w0 = 'leased'\n\tstate.r0 = 'leased'",
+				to: "export function commitW0(): void {\n\tif (state.ending || state.w0 !== 'ready') return\n\tstate.w0 = 'leased'\n\tif (state.r0 === 'ready') state.r0 = 'leased'",
+			}),
+			Object.freeze({
+				target: 'teardownBarrierOrder',
+				from: "if (state.r0 !== 'gone' || state.r1 !== 'gone') return",
+				to: "if (state.r0 !== 'gone') return",
+			}),
+			Object.freeze({
+				target: 'noDoubleDispose',
+				from: "if (state.r0 === 'destroying' || state.r0 === 'gone') return",
+				to: "if (state.r0 === 'gone') return",
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'floorOwedRestart',
+		subjects: Object.freeze(['src/core/Pool.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'resourcesWithinFloor',
+			'noUnowedRefillWhenSpent',
+			'noReplacementBesideSurvivor',
+			'noRefillAfterTeardown',
+		]),
+		states: 512,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'resourcesWithinFloor',
+				from: '\tif (state.resources >= 1) return',
+				to: '\tif (state.resources >= 2) return',
+			}),
+			Object.freeze({
+				target: 'noUnowedRefillWhenSpent',
+				from: '\tif (state.strikes > 0 && state.owed === 0) return',
+				to: '\tif (state.strikes > 2 && state.owed === 0) return',
+			}),
+			Object.freeze({
+				target: 'noReplacementBesideSurvivor',
+				from: "if (outcome === 'fail') {\n\t\tstate.recordState = 'survivor'\n\t\tstate.owing = false\n\t\treturn\n\t}",
+				to: "if (outcome === 'fail') {\n\t\tstate.recordState = 'survivor'\n\t\tstate.resources = state.resources - 1\n\t\tstate.owing = false\n\t\treturn\n\t}",
+			}),
+			Object.freeze({
+				target: 'noRefillAfterTeardown',
+				from: "if (state.lifecycle !== 'open' || !state.started || state.refilling) return",
+				to: 'if (!state.started || state.refilling) return',
+			}),
+		]),
+	}),
+])
 
 export type { FloorFixture }

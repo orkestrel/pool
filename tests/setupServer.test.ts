@@ -10,6 +10,9 @@ import {
 	POOL_SPOKEN_RULES,
 	POOL_STATES,
 	readPoolMatrix,
+	TLA_CASES,
+	TLA_FIXTURES_DIRECTORY,
+	WORKSPACE_ROOT,
 } from './setupServer.js'
 
 describe('pool matrix catalogs and loaders', () => {
@@ -63,5 +66,15 @@ describe('PoolScenarioContext and matrix mutation helpers', () => {
 			['pool-1'],
 		)
 		expect(appended.rows).toHaveLength(matrix.rows.length)
+	})
+
+	it('exports frozen TLA_CASES and the fixture directory URL', () => {
+		expect(WORKSPACE_ROOT.protocol).toBe('file:')
+		expect(TLA_FIXTURES_DIRECTORY.protocol).toBe('file:')
+		expect(Object.isFrozen(TLA_CASES)).toBe(true)
+		expect(TLA_CASES.map((entry) => entry.name)).toEqual([
+			'fifoValidationTeardown',
+			'floorOwedRestart',
+		])
 	})
 })
