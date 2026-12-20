@@ -3,6 +3,7 @@ import type { PoolInterface, PoolToken } from '@src/core'
 import type { FloorFixture, FloorResource } from './setup.js'
 import { readFileSync } from 'node:fs'
 import {
+	buildMatrixTransitions,
 	filterMatrixDistinct,
 	parseMatrix,
 	resolveMatrix,
@@ -19,7 +20,7 @@ const MATRIX_DIRECTORY = new URL('tests/fixtures/matrices/', WORKSPACE_ROOT)
 const MATRIX_FILE = new URL('tests/fixtures/matrices/pool.md', WORKSPACE_ROOT)
 
 /** Lists all lifecycle states modeled for `Pool`. */
-export const POOL_STATES: readonly string[] = Object.freeze([
+export const POOL_STATES: readonly PoolLifecycleState[] = Object.freeze([
 	'unstarted',
 	'idle',
 	'leased',
@@ -28,7 +29,7 @@ export const POOL_STATES: readonly string[] = Object.freeze([
 ])
 
 /** Lists all lifecycle events modeled for `Pool`. */
-export const POOL_EVENTS_MATRIX: readonly string[] = Object.freeze([
+export const POOL_EVENTS_MATRIX: readonly PoolLifecycleEvent[] = Object.freeze([
 	'start',
 	'acquireValid',
 	'acquireInvalid',
@@ -395,50 +396,7 @@ export function readPoolMatrix(): Matrix {
 export function buildPoolTransitions(): ReadonlyArray<
 	StateTransition<PoolLifecycleState, PoolLifecycleEvent>
 > {
-	const matrix = readPoolMatrix()
-	return POOL_STATES.flatMap((fromValue) =>
-		POOL_EVENTS_MATRIX.map((eventValue) => {
-			const from = narrowPoolState(fromValue)
-			const event = narrowPoolEvent(eventValue)
-			const resolved = resolveMatrix(matrix, { from, event }, 'today')
-			return {
-				name: `${from} --(${event})--> ${String(resolved.to)}`,
-				from,
-				event,
-				to: narrowPoolState(String(resolved.to)),
-			}
-		}),
-	)
-}
-
-function narrowPoolState(value: string): PoolLifecycleState {
-	if (
-		value === 'unstarted' ||
-		value === 'idle' ||
-		value === 'leased' ||
-		value === 'spent' ||
-		value === 'destroyed'
-	) {
-		return value
-	}
-	throw new Error(`Invalid pool state: ${value}`)
-}
-
-function narrowPoolEvent(value: string): PoolLifecycleEvent {
-	if (
-		value === 'start' ||
-		value === 'acquireValid' ||
-		value === 'acquireInvalid' ||
-		value === 'acquireAborted' ||
-		value === 'release' ||
-		value === 'clear' ||
-		value === 'tokenDestroy' ||
-		value === 'watchLoss' ||
-		value === 'destroy'
-	) {
-		return value
-	}
-	throw new Error(`Invalid pool event: ${value}`)
+	return buildMatrixTransitions(readPoolMatrix(), POOL_STATES, POOL_EVENTS_MATRIX, 'today')
 }
 
 /** Builds executable `StateScenario` records covering all 45 `Pool` transitions. */
