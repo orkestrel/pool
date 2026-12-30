@@ -1,8 +1,9 @@
 // Traces: src/core/Pool.ts:158-168
 // Traces: src/core/Pool.ts:355-385
-// Traces: src/core/Pool.ts:432-535
+// Traces: src/core/Pool.ts:432-473
+// Traces: src/core/Pool.ts:506-536
 // Traces: src/core/Pool.ts:716-722
-// Traces: src/core/Pool.ts:774-813
+// Traces: src/core/Pool.ts:774-814
 
 interface FloorOwedRestartState {
 	lifecycle: 'open' | 'destroyed'
@@ -11,6 +12,7 @@ interface FloorOwedRestartState {
 	owedUsed: boolean
 	resources: number
 	recordState: 'none' | 'idle' | 'leased' | 'destroying' | 'survivor'
+	survivorPresent: boolean
 	strikes: number
 	owed: number
 	owing: boolean
@@ -25,6 +27,7 @@ const state: FloorOwedRestartState = {
 	owedUsed: false,
 	resources: 0,
 	recordState: 'none',
+	survivorPresent: false,
 	strikes: 0,
 	owed: 0,
 	owing: false,
@@ -94,6 +97,7 @@ export function finishDispose(outcome: 'ok' | 'fail'): void {
 	if (state.recordState !== 'destroying') return
 	if (outcome === 'fail') {
 		state.recordState = 'survivor'
+		state.survivorPresent = true
 		state.owing = false
 		return
 	}
@@ -122,7 +126,7 @@ export function noUnowedRefillWhenSpent(): boolean {
 }
 
 export function noReplacementBesideSurvivor(): boolean {
-	return state.recordState !== 'survivor' || !state.refilling
+	return !state.survivorPresent || !state.refilling
 }
 
 export function noRefillAfterTeardown(): boolean {

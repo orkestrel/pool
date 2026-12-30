@@ -2,7 +2,8 @@
 // Traces: src/core/Pool.ts:241-262
 // Traces: src/core/Pool.ts:311-398
 // Traces: src/core/Pool.ts:606-723
-// Traces: src/core/Pool.ts:774-888
+// Traces: src/core/Pool.ts:774-814
+// Traces: src/core/Pool.ts:871-888
 
 interface FifoValidationTeardownState {
 	ending: boolean
@@ -11,6 +12,7 @@ interface FifoValidationTeardownState {
 	w1: 'idle' | 'queued' | 'validating' | 'ready' | 'leased' | 'aborted' | 'destroyed'
 	r0: 'idle' | 'validating' | 'ready' | 'leased' | 'destroying' | 'gone'
 	r1: 'idle' | 'validating' | 'ready' | 'leased' | 'destroying' | 'gone'
+	r0AtCommit: 'idle' | 'validating' | 'ready' | 'leased' | 'destroying' | 'gone'
 	r0Disposes: number
 	r1Disposes: number
 }
@@ -22,6 +24,7 @@ const state: FifoValidationTeardownState = {
 	w1: 'idle',
 	r0: 'idle',
 	r1: 'idle',
+	r0AtCommit: 'idle',
 	r0Disposes: 0,
 	r1Disposes: 0,
 }
@@ -104,6 +107,7 @@ export function commitW0(): void {
 		state.w0 = 'queued'
 		return
 	}
+	state.r0AtCommit = state.r0
 	state.w0 = 'leased'
 	state.r0 = 'leased'
 }
@@ -186,7 +190,7 @@ export function fifoOrderPreserved(): boolean {
 
 export function noGrantOfLostOrDestroyedRecord(): boolean {
 	return (
-		(state.w0 !== 'leased' || state.r0 === 'leased') &&
+		(state.w0 !== 'leased' || (state.r0 === 'leased' && state.r0AtCommit === 'ready')) &&
 		(state.w1 !== 'leased' || state.r1 === 'leased')
 	)
 }

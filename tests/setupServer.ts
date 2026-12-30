@@ -467,7 +467,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'teardownBarrierOrder',
 			'noDoubleDispose',
 		]),
-		states: 512,
+		states: 413,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'fifoOrderPreserved',
@@ -476,8 +476,8 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'noGrantOfLostOrDestroyedRecord',
-				from: "export function commitW0(): void {\n\tif (state.ending || state.w0 !== 'ready') return\n\tif (state.r0 !== 'ready') {\n\t\tstate.w0 = 'queued'\n\t\treturn\n\t}\n\tstate.w0 = 'leased'\n\tstate.r0 = 'leased'",
-				to: "export function commitW0(): void {\n\tif (state.ending || state.w0 !== 'ready') return\n\tstate.w0 = 'leased'\n\tif (state.r0 === 'ready') state.r0 = 'leased'",
+				from: "\tif (state.r0 !== 'ready') {\n\t\tstate.w0 = 'queued'\n\t\treturn\n\t}\n",
+				to: '',
 			}),
 			Object.freeze({
 				target: 'teardownBarrierOrder',
@@ -501,22 +501,22 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'noReplacementBesideSurvivor',
 			'noRefillAfterTeardown',
 		]),
-		states: 512,
+		states: 38,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'resourcesWithinFloor',
-				from: '\tif (state.resources >= 1) return',
-				to: '\tif (state.resources >= 2) return',
+				from: '\tif (state.resources >= 1) return\n',
+				to: '',
 			}),
 			Object.freeze({
 				target: 'noUnowedRefillWhenSpent',
-				from: '\tif (state.strikes > 0 && state.owed === 0) return',
-				to: '\tif (state.strikes > 2 && state.owed === 0) return',
+				from: '\tif (state.strikes > 0 && state.owed === 0) return\n',
+				to: '',
 			}),
 			Object.freeze({
 				target: 'noReplacementBesideSurvivor',
-				from: "if (outcome === 'fail') {\n\t\tstate.recordState = 'survivor'\n\t\tstate.owing = false\n\t\treturn\n\t}",
-				to: "if (outcome === 'fail') {\n\t\tstate.recordState = 'survivor'\n\t\tstate.resources = state.resources - 1\n\t\tstate.owing = false\n\t\treturn\n\t}",
+				from: '\t\tstate.owing = false\n\t\treturn\n',
+				to: '\t\tstate.owing = false\n',
 			}),
 			Object.freeze({
 				target: 'noRefillAfterTeardown',
